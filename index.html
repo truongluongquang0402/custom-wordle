@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Custom Word Puzzle</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    :root {
+      --bg: #111;
+      --fg: #eee;
+      --grey: #3a3a3c;
+      --present: #b59f3b;
+      --correct: #538d4e;
+      --absent: #3a3a3c;
+      --border: #3a3a3c;
+      --key-bg: #818384;
+      --key-fg: #fff;
+      --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+
+    .game {
+      width: 100%;
+      max-width: 480px;
+      padding: 16px;
+      box-sizing: border-box;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 24px;
+      margin: 8px 0 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    #status {
+      min-height: 24px;
+      text-align: center;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    #board {
+      display: grid;
+      grid-template-rows: repeat(6, 1fr);
+      gap: 4px;
+      margin-bottom: 16px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+    }
+
+    .cell {
+      border: 2px solid var(--border);
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      text-transform: uppercase;
+      font-weight: 600;
+      box-sizing: border-box;
+    }
+
+    .cell.filled {
+      border-color: var(--grey);
+    }
+
+    .cell.correct {
+      background: var(--correct);
+      border-color: var(--correct);
+      color: #fff;
+    }
+
+    .cell.present {
+      background: var(--present);
+      border-color: var(--present);
+      color: #fff;
+    }
+
+    .cell.absent {
+      background: var(--absent);
+      border-color: var(--absent);
+      color: #fff;
+    }
+
+    #keyboard {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .kb-row {
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .key {
+      min-width: 28px;
+      padding: 6px 4px;
+      border-radius: 4px;
+      border: none;
+      background: var(--key-bg);
+      color: var(--key-fg);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      cursor: pointer;
+      flex: 1 0 auto;
+      max-width: 36px;
+    }
+
+    .key.wide {
+      flex: 1.5 0 auto;
+      max-width: 64px;
+      font-size: 11px;
+    }
+
+    .key.correct {
+      background: var(--correct);
+    }
+
+    .key.present {
+      background: var(--present);
+    }
+
+    .key.absent {
+      background: var(--absent);
+    }
+
+    .controls {
+      border-top: 1px solid #333;
+      padding-top: 10px;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+
+    .controls h2 {
+      font-size: 14px;
+      margin: 0 0 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .controls-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .controls input[type="text"] {
+      flex: 1;
+      padding: 4px 6px;
+      border-radius: 4px;
+      border: 1px solid #444;
+      background: #181818;
+      color: var(--fg);
+      font-size: 13px;
+      text-transform: uppercase;
+    }
+
+    .controls button {
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: none;
+      background: #2563eb;
+      color: #fff;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .controls button:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    .link-output {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .link-output input {
+      flex: 1;
+      padding: 4px 6px;
+      border-radius: 4px;
+      border: 1px solid #444;
+      background: #181818;
+      color: var(--fg);
+      font-size: 12px;
+    }
+
+    .hint {
+      margin-top: 4px;
+      color: #aaa;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    @media (max-width: 400px) {
+      .cell {
+        height: 46px;
+        font-size: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="game">
+  <h1>CUSTOM WORD</h1>
+  <div id="status"></div>
+  <div id="board"></div>
+  <div id="keyboard"></div>
+
+  <div class="controls">
+    <h2>Create puzzle link</h2>
+    <div class="controls-row">
+      <input id="word-input" type="text" maxlength="5" placeholder="5-letter word">
+      <button id="set-word">Build link</button>
+    </div>
+    <div class="link-output">
+      <input id="link-output" type="text" readonly placeholder="Link will appear here">
+      <button id="copy-link">Copy</button>
+    </div>
+    <div class="hint">
+      Target word is taken from the URL query parameter <code>?w=WORD</code>.<br>
+      Open this page with a link like <code>?w=FLOCK</code> to set a puzzle.
+    </div>
+  </div>
+</div>
+
+<script>
+  const WORD_LENGTH = 5;
+  const MAX_GUESSES = 6;
+
+  function normalizeWord(str) {
+    if (!str) return null;
+    const cleaned = str.toUpperCase().replace(/[^A-Z]/g, "");
+    if (cleaned.length !== WORD_LENGTH) return null;
+    return cleaned;
+  }
+
+  function getTargetWordFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    const w = params.get("w");
+    const normalized = normalizeWord(w);
+    if (normalized) return normalized;
+    return "FLOCK"; // default fallback
+  }
+
+  let targetWord = getTargetWordFromUrl();
+  let currentRow = 0;
+  let currentCol = 0;
+  const guesses = Array.from({ length: MAX_GUESSES }, () => Array(WORD_LENGTH).fill(""));
+
+  const boardElem = document.getElementById("board");
+  const statusElem = document.getElementById("status");
+  const keyboardElem = document.getElementById("keyboard");
+
+  function initBoard() {
+    boardElem.innerHTML = "";
+    for (let r = 0; r < MAX_GUESSES; r++) {
+      const row = document.createElement("div");
+      row.className = "row";
+      for (let c = 0; c < WORD_LENGTH; c++) {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.dataset.row = r;
+        cell.dataset.col = c;
+        row.appendChild(cell);
+      }
+      boardElem.appendChild(row);
+    }
+  }
+
+  const keyboardLayout = [
+    "QWERTYUIOP",
+    "ASDFGHJKL",
+    "ZXCVBNM"
+  ];
+
+  const keyButtons = {};
+
+  function initKeyboard() {
+    keyboardElem.innerHTML = "";
+
+    keyboardLayout.forEach(rowStr => {
+      const rowDiv = document.createElement("div");
+      rowDiv.className = "kb-row";
+      for (const ch of rowStr) {
+        const btn = document.createElement("button");
+        btn.className = "key";
+        btn.textContent = ch;
+        btn.dataset.key = ch;
+        btn.addEventListener("click", () => handleChar(ch));
+        keyButtons[ch] = btn;
+        rowDiv.appendChild(btn);
+      }
+      keyboardElem.appendChild(rowDiv);
+    });
+
+    const bottomRow = document.createElement("div");
+    bottomRow.className = "kb-row";
+
+    const enterBtn = document.createElement("button");
+    enterBtn.className = "key wide";
+    enterBtn.textContent = "Enter";
+    enterBtn.addEventListener("click", () => submitGuess());
+    bottomRow.appendChild(enterBtn);
+
+    const bottomLetters = "ZXCVBNM";
+    for (const ch of bottomLetters) {
+      const btn = document.createElement("button");
+      btn.className = "key";
+      btn.textContent = ch;
+      btn.dataset.key = ch;
+      btn.addEventListener("click", () => handleChar(ch));
+      keyButtons[ch] = btn;
+      bottomRow.appendChild(btn);
+    }
+
+    const backBtn = document.createElement("button");
+    backBtn.className = "key wide";
+    backBtn.textContent = "Delete";
+    backBtn.addEventListener("click", () => handleBackspace());
+    bottomRow.appendChild(backBtn);
+
+    keyboardElem.appendChild(bottomRow);
+  }
+
+  function setStatus(msg) {
+    statusElem.textContent = msg || "";
+  }
+
+  function updateBoard() {
+    for (let r = 0; r < MAX_GUESSES; r++) {
+      for (let c = 0; c < WORD_LENGTH; c++) {
+        const cell = document.querySelector(`.cell[data-row="${r}"][data-col="${c}"]`);
+        const ch = guesses[r][c];
+        cell.textContent = ch;
+        cell.classList.toggle("filled", ch !== "");
+      }
+    }
+  }
+
+  function handleChar(ch) {
+    if (currentRow >= MAX_GUESSES) return;
+    if (currentCol >= WORD_LENGTH) return;
+    guesses[currentRow][currentCol] = ch;
+    currentCol += 1;
+    updateBoard();
+    setStatus("");
+  }
+
+  function handleBackspace() {
+    if (currentRow >= MAX_GUESSES) return;
+    if (currentCol === 0) return;
+    currentCol -= 1;
+    guesses[currentRow][currentCol] = "";
+    updateBoard();
+    setStatus("");
+  }
+
+  function applyResultStyles(rowIndex, guess, result) {
+    for (let i = 0; i < WORD_LENGTH; i++) {
+      const cell = document.querySelector(`.cell[data-row="${rowIndex}"][data-col="${i}"]`);
+      cell.classList.remove("correct", "present", "absent");
+      cell.classList.add(result[i]);
+
+      const ch = guess[i];
+      const btn = keyButtons[ch];
+      if (!btn) continue;
+      const existing = btn.classList;
+      if (result[i] === "correct") {
+        existing.remove("present", "absent");
+        existing.add("correct");
+      } else if (result[i] === "present") {
+        if (!existing.contains("correct")) {
+          existing.remove("absent");
+          existing.add("present");
+        }
+      } else if (result[i] === "absent") {
+        if (!existing.contains("correct") && !existing.contains("present")) {
+          existing.add("absent");
+        }
+      }
+    }
+  }
+
+  function scoreGuess(guess) {
+    const result = Array(WORD_LENGTH).fill("absent");
+    const remaining = targetWord.split("");
+
+    for (let i = 0; i < WORD_LENGTH; i++) {
+      if (guess[i] === targetWord[i]) {
+        result[i] = "correct";
+        remaining[i] = null;
+      }
+    }
+
+    for (let i = 0; i < WORD_LENGTH; i++) {
+      if (result[i] === "correct") continue;
+      const idx = remaining.indexOf(guess[i]);
+      if (idx !== -1) {
+        result[i] = "present";
+        remaining[idx] = null;
+      }
+    }
+
+    return result;
+  }
+
+  function submitGuess() {
+    if (currentRow >= MAX_GUESSES) return;
+
+    if (currentCol < WORD_LENGTH) {
+      setStatus("Not enough letters.");
+      return;
+    }
+
+    const guess = guesses[currentRow].join("");
+    const result = scoreGuess(guess);
+    applyResultStyles(currentRow, guess, result);
+
+    if (guess === targetWord) {
+      setStatus("Solved.");
+      showShareLink();
+      currentRow = MAX_GUESSES;
+      return;
+    }
+
+    currentRow += 1;
+    currentCol = 0;
+
+    if (currentRow === MAX_GUESSES) {
+      setStatus("Out of guesses. Target: " + targetWord);
+      showShareLink();
+    } else {
+      setStatus("");
+    }
+  }
+
+  function handleKeydown(ev) {
+    const key = ev.key;
+    if (/^[a-zA-Z]$/.test(key)) {
+      handleChar(key.toUpperCase());
+    } else if (key === "Backspace") {
+      handleBackspace();
+    } else if (key === "Enter") {
+      submitGuess();
+    }
+  }
+
+  function baseUrl() {
+    return window.location.origin + window.location.pathname;
+  }
+
+  function buildLinkForWord(word) {
+    return baseUrl() + "?w=" + encodeURIComponent(word.toUpperCase());
+  }
+
+  function showShareLink() {
+    const linkInput = document.getElementById("link-output");
+    linkInput.value = buildLinkForWord(targetWord);
+  }
+
+  function initControls() {
+    const wordInput = document.getElementById("word-input");
+    const setBtn = document.getElementById("set-word");
+    const linkInput = document.getElementById("link-output");
+    const copyBtn = document.getElementById("copy-link");
+
+    setBtn.addEventListener("click", () => {
+      const val = normalizeWord(wordInput.value);
+      if (!val) {
+        setStatus("Enter exactly 5 letters A–Z.");
+        return;
+      }
+      const link = buildLinkForWord(val);
+      linkInput.value = link;
+      setStatus("Puzzle link built for " + val + ".");
+      // Optionally update current puzzle in place:
+      targetWord = val;
+      currentRow = 0;
+      currentCol = 0;
+      for (let r = 0; r < MAX_GUESSES; r++) {
+        guesses[r] = Array(WORD_LENGTH).fill("");
+      }
+      initBoard();
+      updateBoard();
+      Object.values(keyButtons).forEach(btn => {
+        btn.classList.remove("correct", "present", "absent");
+      });
+    });
+
+    copyBtn.addEventListener("click", () => {
+      if (!linkInput.value) return;
+      linkInput.select();
+      linkInput.setSelectionRange(0, 99999);
+      try {
+        document.execCommand("copy");
+        setStatus("Link copied.");
+      } catch {
+        setStatus("Copy failed. Use manual copy.");
+      }
+    });
+
+    showShareLink();
+  }
+
+  function init() {
+    initBoard();
+    initKeyboard();
+    updateBoard();
+    setStatus("");
+    initControls();
+    window.addEventListener("keydown", handleKeydown);
+  }
+
+  init();
+</script>
+</body>
+</html>
